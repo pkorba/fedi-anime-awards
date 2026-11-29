@@ -56,7 +56,7 @@ class HomeLoginView(auth_views.LoginView):
         context["year"] = VotingConfig.objects.get(pk=1).current_year
         context["og_image_url"] = urljoin(
             self.request.build_absolute_uri("/"),
-            static("polls/images/fedi-awards-logo.webp"),
+            static("polls/images/fedi-awards-logo-og.webp"),
         )
         return context
 
