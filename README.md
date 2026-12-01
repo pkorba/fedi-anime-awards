@@ -8,6 +8,8 @@ This is followed by the final round of voting, in which a single winner is chose
 
 Participation requires users to verify their identity using a threadiverse account (Lemmy/Piefed/Mbin).
 
+<img width="400" height="500" alt="fedi-awards-tutorial-2" src="https://github.com/user-attachments/assets/a6be9ba2-1737-4024-8795-15cfa98eb6a3" />
+
 ## Installation
 
 ```bash
