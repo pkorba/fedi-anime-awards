@@ -129,6 +129,30 @@
                 Switch to finals
             </button>
         </form>
+
+        <form
+                id="delete-data-form"
+                action="{% url 'polls_delete_data' %}"
+                method="post"
+                onsubmit="return confirm(
+                        'This will remove all user votes and all data used to conduct the ' +
+                        'voting. This includes:' +
+                        '\n- Category Shows' +
+                        '\n- Characters' +
+                        '\n- Import states' +
+                        '\n- Music' +
+                        '\n- Nomination choices' +
+                        '\n- Nomination sets' +
+                        '\n- People' +
+                        '\n- Shows' +
+                        '\n\nThis action is irreversible. Are you sure you want to continue?'
+                    );"
+        >
+            {% csrf_token %}
+            <button id="delete-data-button" type="submit" class="button">
+                Delete data
+            </button>
+        </form>
     {% endif %}
 {% endblock %}
 {% block extrahead %}

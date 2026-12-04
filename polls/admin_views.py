@@ -6,7 +6,7 @@ from django.http import HttpResponseNotAllowed, HttpResponseBadRequest, JsonResp
 from django.shortcuts import redirect, render
 from django.urls import reverse
 
-from .models import ImportState
+from .models import ImportState, Show, NominationSet
 from .admin_tasks import (
     select_finalists,
     get_results,
@@ -67,6 +67,19 @@ def download_single_data(request):
 
     import_single_show.enqueue(anilist_id=anilist_id)
     messages.success(request, "Data import started.")
+
+    return redirect(reverse("admin:app_list", kwargs={"app_label": "polls"}))
+
+
+@staff_member_required
+def delete_data(request):
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+
+    ImportState.objects.all().delete()
+    NominationSet.objects.all().delete()
+    Show.objects.all().delete()
+    messages.success(request, "Data deleted.")
 
     return redirect(reverse("admin:app_list", kwargs={"app_label": "polls"}))
 

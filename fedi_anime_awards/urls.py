@@ -24,7 +24,8 @@ from polls.admin_views import (
     enable_finals,
     show_results,
     download_single_data,
-    get_results_md
+    get_results_md,
+    delete_data
 )
 from polls.views import HomeLoginView
 
@@ -45,6 +46,11 @@ urlpatterns = [
         "admin/polls/select-finalists-data/",
         admin.site.admin_view(enable_finals),
         name="polls_select_finalists",
+    ),
+    path(
+        "admin/polls/delete-data-data/",
+        admin.site.admin_view(delete_data),
+        name="polls_delete_data",
     ),
     path(
         "admin/polls/results/",
