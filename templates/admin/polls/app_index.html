@@ -119,10 +119,9 @@
                 action="{% url 'polls_select_finalists' %}"
                 method="post"
                 onsubmit="return confirm(
-                        'This will disable voting and switch the application mode to the final ' +
-                        'voting phase.\n' +
-                        'This action is reversible by changing the values of \'Voting ' +
-                        'config\'.\n\nAre you sure you want to continue?'
+                        'This will disable voting, identify and mark the finalists in each ' +
+                        'category, and switch the application mode to the final voting phase.\n\n' +
+                        'Are you sure you want to continue?'
                     );"
         >
             {% csrf_token %}
