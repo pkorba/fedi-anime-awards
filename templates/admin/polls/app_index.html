@@ -114,7 +114,17 @@
     {% endif %}
     {% if has_nominations %}
         <br>
-        <form id="select-finalists-form" action="{% url 'polls_select_finalists' %}" method="post">
+        <form
+                id="select-finalists-form"
+                action="{% url 'polls_select_finalists' %}"
+                method="post"
+                onsubmit="return confirm(
+                        'This will disable voting and switch the application mode to the final ' +
+                        'voting phase.\n' +
+                        'This action is reversible by changing the values of \'Voting ' +
+                        'config\'.\n\nAre you sure you want to continue?'
+                    );"
+        >
             {% csrf_token %}
             <button id="select-finalists-button" type="submit" class="button">
                 Switch to finals
