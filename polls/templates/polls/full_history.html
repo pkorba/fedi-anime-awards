@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+{% load static %}
+<head>
+    <title>Fediverse Anime Awards - Historical Data</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="{% static 'polls/css/colorscheme.css' %}">
+    <link rel="stylesheet" href="{% static 'polls/css/index.css' %}">
+    <link rel="icon" href="{% static 'polls/images/favicon.ico' %}" sizes="any">
+</head>
+<body>
+<a id="top"></a>
+<main class="page">
+    <a class="button primary-button" href="{% url 'home_login' %}">Home</a>
+    {% if years %}
+        <h1>Results from previous editions of Fediverse Anime Awards</h1>
+        <form method="post">
+            {% csrf_token %}
+            <label for="year">Year</label>
+            <select name="year" id="year" onchange="this.form.submit()">
+                {% for y in years %}
+                    <option value="{{ y }}" {% if y == year %}selected{% endif %}>
+                        {{ y }}
+                    </option>
+                {% endfor %}
+            </select>
+            <noscript>
+                <button type="submit">Show</button>
+            </noscript>
+        </form>
+
+        <h1>Finals</h1>
+        {% for category, items in finals.items %}
+            <table>
+                <colgroup>
+                    <col style="width: 15%;">
+                    <col style="width: 65%;">
+                    <col style="width: 20%;">
+                </colgroup>
+                <thead>
+                <tr>
+                    <th colspan="3">
+                        {{ category }}
+                    </th>
+                </tr>
+                <tr>
+                    <th>Place</th>
+                    <th>Name</th>
+                    <th>Votes</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for item in items %}
+                    <tr>
+                        <td>{{ item.place }}</td>
+                        <td>{{ item.name }}</td>
+                        <td>{{ item.votes }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="3">
+                            No results for this category.
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        {% endfor %}
+
+        <br><hr>
+        <h1>Nominations</h1>
+        {% for category, items in nominations.items %}
+            <table>
+                <colgroup>
+                    <col style="width: 15%;">
+                    <col style="width: 65%;">
+                    <col style="width: 20%;">
+                </colgroup>
+                <thead>
+                <tr>
+                    <th colspan="3">
+                        {{ category }}
+                    </th>
+                </tr>
+                <tr>
+                    <th>Place</th>
+                    <th>Name</th>
+                    <th>Votes</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for item in items %}
+                    <tr>
+                        <td>{{ item.place }}</td>
+                        <td>{{ item.name }}</td>
+                        <td>{{ item.votes }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="3">
+                            No results for this category.
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        {% endfor %}
+        <a href="#top">Back to top</a>
+    {% else %}
+        <p>There's nothing here yet.</p>
+    {% endif %}
+</main>
+</body>
+
+</html>

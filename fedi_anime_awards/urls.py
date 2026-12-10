@@ -25,7 +25,8 @@ from polls.admin_views import (
     show_results,
     download_single_data,
     get_results_md,
-    delete_data
+    delete_data,
+    save_results,
 )
 from polls.views import HomeLoginView
 
@@ -48,9 +49,14 @@ urlpatterns = [
         name="polls_select_finalists",
     ),
     path(
-        "admin/polls/delete-data-data/",
+        "admin/polls/delete-data/",
         admin.site.admin_view(delete_data),
         name="polls_delete_data",
+    ),
+    path(
+        "admin/polls/save-results/",
+        admin.site.admin_view(save_results),
+        name="polls_save_results",
     ),
     path(
         "admin/polls/results/",
@@ -58,7 +64,7 @@ urlpatterns = [
         name="polls_results",
     ),
     path(
-        "admin/polls/results_admin_md/",
+        "admin/polls/results-admin-md/",
         admin.site.admin_view(get_results_md),
         name="results_admin_md",
     ),

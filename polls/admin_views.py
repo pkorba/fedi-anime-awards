@@ -6,13 +6,20 @@ from django.http import HttpResponseNotAllowed, HttpResponseBadRequest, JsonResp
 from django.shortcuts import redirect, render
 from django.urls import reverse
 
-from .models import ImportState, Show, NominationSet
+from .models import (
+    ImportState,
+    Show,
+    Character,
+    Music,
+    NominationSet,
+)
 from .admin_tasks import (
     select_finalists,
     get_results,
     import_single_show,
     import_year,
-    get_admin_results_md
+    get_admin_results_md,
+    save_year_results,
 )
 
 
@@ -26,8 +33,16 @@ def download_data(request):
     except ValueError:
         return HttpResponseBadRequest("Choose a valid year.")
 
-    if year < 2024 or year > date.today().year:
+    if year < date.today().year - 5 or year > date.today().year:
         return HttpResponseBadRequest("Year is out of range.")
+
+    current_state = ImportState.objects.filter(pk=1).first()
+    if (
+            current_state and
+            current_state.status not in [ImportState.Status.SUCCESSFUL, ImportState.Status.FAILED]
+    ):
+        messages.error(request, "Import is already running.")
+        return redirect(reverse("admin:app_list", kwargs={"app_label": "polls"}))
 
     label = f"Year {year}"
     ImportState.objects.update_or_create(
@@ -55,6 +70,14 @@ def download_single_data(request):
     except ValueError:
         return HttpResponseBadRequest("Choose a valid AniList ID.")
 
+    current_state = ImportState.objects.filter(pk=1).first()
+    if (
+            current_state and
+            current_state.status not in [ImportState.Status.SUCCESSFUL, ImportState.Status.FAILED]
+    ):
+        messages.error(request, "Import is already running.")
+        return redirect(reverse("admin:app_list", kwargs={"app_label": "polls"}))
+
     label = f"AniList ID {anilist_id}"
     ImportState.objects.update_or_create(
         pk=1,
@@ -76,9 +99,27 @@ def delete_data(request):
     if request.method != "POST":
         return HttpResponseNotAllowed(["POST"])
 
+    current_state = ImportState.objects.filter(pk=1).first()
+    if (
+            current_state and
+            current_state.status not in [ImportState.Status.SUCCESSFUL, ImportState.Status.FAILED]
+    ):
+        messages.error(request, "Can't perform this action while import is running.")
+        return redirect(reverse("admin:app_list", kwargs={"app_label": "polls"}))
+
+    for show in Show.objects.exclude(poster__isnull=True).exclude(poster="").iterator():
+        show.poster.delete(save=False)
+
+    for character in Character.objects.exclude(picture__isnull=True).exclude(picture="").iterator():
+        character.picture.delete(save=False)
+
+    for music in Music.objects.exclude(thumb__isnull=True).exclude(thumb="").iterator():
+        music.thumb.delete(save=False)
+
     ImportState.objects.all().delete()
     NominationSet.objects.all().delete()
     Show.objects.all().delete()
+
     messages.success(request, "Data deleted.")
 
     return redirect(reverse("admin:app_list", kwargs={"app_label": "polls"}))
@@ -95,6 +136,22 @@ def enable_finals(request):
         messages.error(request, "Failed to select finalists.")
     else:
         messages.success(request, "Finalists selected. View the poll as an admin to see them.")
+
+    return redirect(reverse("admin:app_list", kwargs={"app_label": "polls"}))
+
+
+@staff_member_required
+def save_results(request):
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+
+    if not save_year_results():
+        messages.error(
+            request,
+            "Failed to save results. Check logs for more details."
+        )
+    else:
+        messages.success(request, "Results saved.")
 
     return redirect(reverse("admin:app_list", kwargs={"app_label": "polls"}))
 

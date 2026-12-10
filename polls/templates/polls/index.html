@@ -5,7 +5,8 @@
     <title>Fediverse Anime Awards - {{ year }}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta property="og:title" content="Fediverse Anime Awards {{ year }}">
-    <meta property="og:description" content="The Fediverse Anime Awards are an annual event in which the !anime@ani.social community votes for the best shows of the year!">
+    <meta property="og:description"
+          content="The Fediverse Anime Awards are an annual event in which the !anime@ani.social community votes for the best shows of the year!">
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ request.build_absolute_uri }}">
     <meta property="og:image" content="{{ og_image_url }}">
@@ -15,7 +16,8 @@
     <meta property="og:image:alt" content="Fediverse Anime Awards logo">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Fediverse Anime Awards {{ year }}">
-    <meta name="twitter:description" content="The Fediverse Anime Awards are an annual event in which the !anime@ani.social community votes for the best shows of the year!">
+    <meta name="twitter:description"
+          content="The Fediverse Anime Awards are an annual event in which the !anime@ani.social community votes for the best shows of the year!">
     <meta name="twitter:image" content="{{ og_image_url }}">
     <link rel="stylesheet" href="{% static 'polls/css/colorscheme.css' %}">
     <link rel="stylesheet" href="{% static 'polls/css/index.css' %}">
@@ -45,6 +47,8 @@
 
             <div><a class="button secondary-button" href="{% url 'user_polls_results' %}">Show my
                 votes</a></div>
+            <div><a class="button secondary-button" href="{% url 'user_polls_history' %}">
+                History</a></div>
             <div><a class="button secondary-button" href="{% url 'password_change' %}">Change
                 password</a></div>
 
@@ -139,13 +143,18 @@
 
                 <a href="{% url 'password_reset' %}">I don't remember my password</a>
             </div>
-
-            <div>
-                <p>
-                    If this is your first visit, you need to sign up first.
-                </p>
-                <a class="button primary-button" href="{% url 'signup' %}">Sign up</a>
-            </div>
+            {% if signups_enabled %}
+                <div>
+                    <p>
+                        If this is your first visit, you need to sign up first.
+                    </p>
+                    <a class="button primary-button" href="{% url 'signup' %}">Sign up</a>
+                </div>
+            {%  else %}
+                <p class="warning"><strong>SIGN-UPS ARE CURRENTLY DISABLED</strong></p>
+            {% endif %}
+            <p>Are you looking for results from previous years? Click the button below.</p>
+            <a class="button secondary-button" href="{% url 'full_polls_history' %}">View results</a>
         {% endif %}
     {% endblock %}
 </main>

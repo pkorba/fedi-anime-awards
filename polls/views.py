@@ -2,7 +2,6 @@ import logging
 import re
 from collections import defaultdict
 from typing import Any, Tuple
-from urllib.parse import urljoin
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -11,8 +10,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
 from django.core.cache import cache
 from django.db import transaction
-from django.db.models import Max, QuerySet
-from django.db.models import Q
+from django.db.models import Max, QuerySet, Q
 from django.http import JsonResponse, HttpResponseBadRequest, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.tasks import TaskResultStatus, default_task_backend
@@ -28,7 +26,9 @@ from .models import (
     Music,
     NominationChoice,
     NominationSet,
-    VotingConfig
+    VotingConfig,
+    UserHistory,
+    FullResults,
 )
 from .tasks import register_username
 
@@ -63,7 +63,6 @@ class HomeLoginView(auth_views.LoginView):
             ),
         })
         return context
-
 
 def _get_selected_option_ids(nomination_set, finals_enabled):
     if not nomination_set:
@@ -469,7 +468,7 @@ def _category_poll(request, category_id, last_id, year, finals_enabled, context)
 def category_poll(request, category_id):
     config = VotingConfig.objects.get(pk=1)
     year = config.current_year
-    finals_enabled = config.finals_vote
+    finals_enabled = config.finals_enabled
     voting_enabled = config.voting_enabled
 
     if not voting_enabled and not request.user.is_staff:
@@ -512,6 +511,10 @@ def category_poll(request, category_id):
 
 
 def signup(request):
+    config = VotingConfig.objects.get(pk=1)
+    if not config.signups_enabled:
+        return redirect("home_login")
+
     error = ""
     username = ""
 
@@ -756,3 +759,106 @@ def robots_txt(request):
         render_to_string("polls/robots.txt"),
         content_type="text/plain",
     )
+
+@login_required
+def history(request):
+    years = list(
+        UserHistory.objects
+        .filter(user=request.user)
+        .values_list("year", flat=True)
+        .distinct()
+        .order_by("-year")
+    )
+
+    if not years:
+        return render(request, "polls/history.html", {
+            "years": [],
+            "year": None,
+            "nominations": {},
+            "finals": [],
+        })
+
+    if request.method == "POST":
+        try:
+            selected_year = int(request.POST.get("year", ""))
+        except ValueError:
+            selected_year = None
+
+        year = selected_year if selected_year in years else years[0]
+    else:
+        year = years[0]
+
+    user_results = (
+        request.user.user_history
+        .filter(year=year)
+        .prefetch_related("results")
+    )
+
+    finals: dict[str, list[str]] = {}
+    nominations: dict[str, list[str]] = {}
+
+    for history_record in user_results:
+        target = finals if history_record.finals else nominations
+        for record in history_record.results.all():
+            target.setdefault(record.category, []).append(record.name)
+
+    return render(request, "polls/history.html", {
+        "years": years,
+        "year": year,
+        "nominations": nominations,
+        "finals": finals,
+    })
+
+def full_history(request):
+    years = list(
+        FullResults.objects
+        .values_list("year", flat=True)
+        .distinct()
+        .order_by("-year")
+    )
+
+    if not years:
+        return render(request, "polls/full_history.html", {
+            "years": [],
+            "year": None,
+            "nominations": {},
+            "finals": {},
+        })
+
+    if request.method == "POST":
+        try:
+            selected_year = int(request.POST.get("year", ""))
+        except ValueError:
+            selected_year = None
+
+        year = selected_year if selected_year in years else years[0]
+    else:
+        year = years[0]
+
+    total_results = FullResults.objects.filter(year=year)
+
+    finals: dict[str, list[dict[str, Any]]] = {}
+    nominations: dict[str, list[dict[str, Any]]] = {}
+
+    for record in total_results:
+        category = {
+            "place": record.place,
+            "name": record.name,
+            "votes": record.votes,
+        }
+
+        if record.finals:
+            finals.setdefault(record.category, []).append(category)
+        else:
+            nominations.setdefault(record.category, []).append(category)
+
+    for grouped_results in (nominations, finals):
+        for elems in grouped_results.values():
+            elems.sort(key=lambda item: (item["place"], item["name"].casefold()))
+
+    return render(request, "polls/full_history.html", {
+        "years": years,
+        "year": year,
+        "nominations": nominations,
+        "finals": finals,
+    })

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+{% load static %}
+<head>
+    <title>Fediverse Anime Awards - Your Votes From Previous Editions</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="{% static 'polls/css/colorscheme.css' %}">
+    <link rel="stylesheet" href="{% static 'polls/css/index.css' %}">
+    <link rel="icon" href="{% static 'polls/images/favicon.ico' %}" sizes="any">
+</head>
+<body>
+<a id="top"></a>
+<main class="page">
+    <a class="button primary-button" href="{% url 'home_login' %}">Home</a>
+    <h1>Your votes from previous editions of Fediverse Anime Awards</h1>
+    {% if years %}
+        <form method="post">
+            {% csrf_token %}
+            <label for="year">Year</label>
+            <select name="year" id="year" onchange="this.form.submit()">
+                {% for y in years %}
+                    <option value="{{ y }}" {% if y == year %}selected{% endif %}>
+                        {{ y }}
+                    </option>
+                {% endfor %}
+            </select>
+            <noscript>
+                <button type="submit">Show</button>
+            </noscript>
+        </form>
+
+        <h1>Finals</h1>
+        {% for category, names in finals.items %}
+            <table>
+                <thead>
+                <tr>
+                    <th>
+                        {{ category }}
+                    </th>
+                </tr>
+                <tr>
+                    <th>Name</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for name in names %}
+                    <tr>
+                        <td>{{ name }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td>
+                            No results for this category.
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        {% endfor %}
+
+        <br><hr>
+        <h1>Nominations</h1>
+        {% for category, names in nominations.items %}
+            <table>
+                <colgroup>
+                    <col style="width: 15%;">
+                    <col style="width: 85%;">
+                </colgroup>
+                <thead>
+                <tr>
+                    <th colspan="2">
+                        {{ category }}
+                    </th>
+                </tr>
+                <tr>
+                    <th>No.</th>
+                    <th>Name</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for name in names %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>{{ name }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="2">
+                            No results for this category.
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        {% endfor %}
+        <a href="#top">Back to top</a>
+    {% else %}
+        <p>You haven't participated in any previous editions of Fediverse Anime Awards</p>
+    {% endif %}
+</main>
+</body>
+
+</html>

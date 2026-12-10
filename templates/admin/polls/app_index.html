@@ -69,6 +69,7 @@
         {% endif %}
     </div>
     <p><a href="{% url 'polls_results' %}">SHOW RESULTS</a></p>
+    <p><a href="{% url 'full_polls_history' %}">Results from previous editions</a></p>
     {{ block.super }}
     {% if not has_shows %}
         <form id="download-form" action="{% url 'polls_download_data' %}" method="post">
@@ -77,13 +78,6 @@
             <label for="year">AniList year:</label>
             <select name="year" id="year" required>
                 <option value="" disabled selected>Choose a year</option>
-                <option value="2030">2030</option>
-                <option value="2029">2029</option>
-                <option value="2028">2028</option>
-                <option value="2027">2027</option>
-                <option value="2026">2026</option>
-                <option value="2025">2025</option>
-                <option value="2024">2024</option>
             </select>
 
             <button id="download-button" type="submit" class="button">
@@ -92,6 +86,19 @@
                 <span class="visually-hidden" role="status">Loading…</span>
             </button>
         </form>
+
+        {% now "Y" as current_year %}
+        <script>
+            const yearSelect = document.getElementById("year");
+            const currentYear = Number("{{ current_year }}");
+
+            for (let year = currentYear; year >= currentYear - 5; year--) {
+                const option = document.createElement("option");
+                option.value = year.toString();
+                option.textContent = year.toString();
+                yearSelect.appendChild(option);
+            }
+        </script>
     {% else %}
         <form id="download-single-form" action="{% url 'polls_download_single_data' %}"
               method="post">
@@ -109,6 +116,31 @@
 
             <button id="download-single-button" type="submit" class="button">
                 Add anime
+            </button>
+        </form>
+        <form
+            id="delete-data-form"
+            action="{% url 'polls_delete_data' %}"
+            method="post"
+            onsubmit="return confirm(
+                    'Before continuing, make sure you saved the results using ' +
+                    '\'Save results & finish\' button!\n\n' +
+                    'This will remove all user votes and all data used to conduct the ' +
+                    'voting. This includes:' +
+                    '\n- Category Shows' +
+                    '\n- Characters' +
+                    '\n- Import states' +
+                    '\n- Music' +
+                    '\n- Nomination choices' +
+                    '\n- Nomination sets' +
+                    '\n- People' +
+                    '\n- Shows' +
+                    '\n\nThis action is irreversible. Are you sure you want to continue?'
+                );"
+        >
+            {% csrf_token %}
+            <button id="delete-data-button" type="submit" class="button">
+                Delete data
             </button>
         </form>
     {% endif %}
@@ -129,28 +161,21 @@
                 Switch to finals
             </button>
         </form>
-
+    {% endif %}
+    {% if final_voting_phase %}
         <form
-                id="delete-data-form"
-                action="{% url 'polls_delete_data' %}"
+                id="save-results-form"
+                action="{% url 'polls_save_results' %}"
                 method="post"
                 onsubmit="return confirm(
-                        'This will remove all user votes and all data used to conduct the ' +
-                        'voting. This includes:' +
-                        '\n- Category Shows' +
-                        '\n- Characters' +
-                        '\n- Import states' +
-                        '\n- Music' +
-                        '\n- Nomination choices' +
-                        '\n- Nomination sets' +
-                        '\n- People' +
-                        '\n- Shows' +
-                        '\n\nThis action is irreversible. Are you sure you want to continue?'
+                        'This will disable voting, switch voting phase back to nominations, ' +
+                        'disable user signups, and save the results. ' +
+                        'Are you sure you want to continue?'
                     );"
         >
             {% csrf_token %}
-            <button id="delete-data-button" type="submit" class="button">
-                Delete data
+            <button id="save-results-button" type="submit" class="button">
+                Save results & finish
             </button>
         </form>
     {% endif %}

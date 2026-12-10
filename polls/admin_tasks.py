@@ -18,6 +18,9 @@ from .models import (
     Music,
     Category,
     ImportState,
+    UserHistory,
+    HistoryResult,
+    FullResults,
 )
 
 logger = logging.getLogger(__name__)
@@ -306,3 +309,112 @@ def get_admin_results_md(is_final: bool) -> str:
                 markdown += f"|{item['rank']}.|{item['name']}|{item['votes']}|  \n"
 
     return markdown
+
+
+def save_year_results() -> bool:
+    VotingConfig.objects.filter(pk=1).update(
+        voting_enabled=False,
+        finals_enabled=False,
+        signups_enabled=False,
+    )
+
+    try:
+        with transaction.atomic():
+            year, nominations, finals, _ = get_results()
+
+            if (
+                    FullResults.objects.filter(year=year).exists()
+                    or UserHistory.objects.filter(year=year).exists()
+            ):
+                logger.warning("Results for year %s already exist.", year)
+                return False
+
+            # Save full results
+            for nominations_category in nominations.items():
+                for nomination in nominations_category[1]:
+                    FullResults.objects.create(
+                        year=year,
+                        category=nominations_category[0][0],
+                        place=nomination["rank"],
+                        votes=nomination["votes"],
+                        name=nomination["name"],
+                        finals=False,
+                        picture=None,
+                    )
+
+            for finals_category in finals.items():
+                for final in finals_category[1]:
+                    FullResults.objects.create(
+                        year=year,
+                        category=finals_category[0][0],
+                        place=final["rank"],
+                        votes=final["votes"],
+                        name=final["name"],
+                        finals=True,
+                        picture=None,
+                    )
+
+            # Save user results
+            nomination_sets = (
+                NominationSet.objects
+                .filter(year=year)
+                .select_related("user", "category")
+                .prefetch_related("choices")
+            )
+
+            for nomination_set in nomination_sets:
+                # Nominations-phase history. This is shared across categories
+                # for the same user and year.
+                nomination_history, _ = UserHistory.objects.get_or_create(
+                    user=nomination_set.user,
+                    year=nomination_set.year,
+                    finals=False,
+                )
+
+                for choice in nomination_set.choices.all().order_by("position"):
+                    HistoryResult.objects.create(
+                        user_history=nomination_history,
+                        category=nomination_set.category.name,
+                        name=choice_name(
+                            nomination_set.category_id,
+                            choice.value,
+                        ),
+                    )
+
+                # Final-vote history is separate from the nominations history.
+                if nomination_set.final_vote:
+                    finals_history, _ = UserHistory.objects.get_or_create(
+                        user=nomination_set.user,
+                        year=nomination_set.year,
+                        finals=True,
+                    )
+
+                    HistoryResult.objects.create(
+                        user_history=finals_history,
+                        category=nomination_set.category.name,
+                        name=choice_name(
+                            nomination_set.category_id,
+                            nomination_set.final_vote,
+                        ),
+                    )
+
+    except Exception:
+        logger.exception("Failed to save results. Save error.")
+        return False
+
+    return True
+
+
+def choice_name(category_id: int, value: int) -> str:
+    kind = MODEL_BY_CATEGORY_ID.get(category_id, CategoryShow)
+
+    if kind is Character:
+        return str(Character.objects.select_related("show").get(pk=value))
+
+    if kind is Person:
+        return str(Person.objects.select_related("character__show").get(pk=value))
+
+    if kind is Music:
+        return str(Music.objects.get(pk=value))
+
+    return str(CategoryShow.objects.select_related("show").get(pk=value).show)

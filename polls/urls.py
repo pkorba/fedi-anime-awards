@@ -23,7 +23,7 @@ urlpatterns = [
 
     # Password reset
     path(
-        "password_reset/",
+        "password-reset/",
         auth_views.PasswordResetView.as_view(
             form_class=LemmyPasswordResetForm,
             template_name="registration/password_reset_form.html",
@@ -31,7 +31,7 @@ urlpatterns = [
         name="password_reset",
     ),
     path(
-        "password_reset/done/",
+        "password-reset/done/",
         auth_views.PasswordResetDoneView.as_view(
             template_name="registration/password_reset_done.html",
         ),
@@ -54,14 +54,14 @@ urlpatterns = [
 
     # Password change
     path(
-        "password_change/",
+        "password-change/",
         auth_views.PasswordChangeView.as_view(
             template_name="registration/password_change_form.html",
         ),
         name="password_change",
     ),
     path(
-        "password_change/done/",
+        "password-change/done/",
         auth_views.PasswordChangeDoneView.as_view(
             template_name="registration/password_change_done.html",
         ),
@@ -71,7 +71,11 @@ urlpatterns = [
     # Results
     path("results/", views.results, name="user_polls_results"),
 
-    path("results_md/", views.results_md, name="results_md"),
+    path("results-md/", views.results_md, name="results_md"),
+
+    path("history/", views.history, name="user_polls_history"),
+
+    path("full-history/", views.full_history, name="full_polls_history"),
 
     path("robots.txt", views.robots_txt),
 ]

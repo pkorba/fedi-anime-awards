@@ -72,6 +72,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "polls.context_processors.show_table_status",
                 "polls.context_processors.nomination_choice_table_status",
+                "polls.context_processors.voting_phase_status",
             ],
         },
     },
