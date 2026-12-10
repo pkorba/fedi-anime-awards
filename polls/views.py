@@ -52,12 +52,16 @@ class HomeLoginView(auth_views.LoginView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["voting_enabled"] = VotingConfig.objects.get(pk=1).voting_enabled
-        context["year"] = VotingConfig.objects.get(pk=1).current_year
-        context["og_image_url"] = urljoin(
-            self.request.build_absolute_uri("/"),
-            static("polls/images/fedi-awards-logo-og.webp"),
-        )
+        config = VotingConfig.objects.get(pk=1)
+
+        context.update({
+            "voting_enabled": config.voting_enabled,
+            "year": config.current_year,
+            "signups_enabled": config.signups_enabled,
+            "og_image_url": self.request.build_absolute_uri(
+                static("polls/images/fedi-awards-logo-og.webp")
+            ),
+        })
         return context
 
 
@@ -617,8 +621,9 @@ MODEL_BY_CATEGORY_ID = {
 
 @login_required
 def results(request):
-    year = VotingConfig.objects.get(pk=1).current_year
-    final_enabled = VotingConfig.objects.get(pk=1).finals_vote
+    config = VotingConfig.objects.get(pk=1)
+    year = config.current_year
+    final_enabled = config.finals_enabled
 
     nominations_sorted = _get_nominations(year, request.user)
     finals_sorted = _get_finals(year, request.user)

@@ -93,8 +93,10 @@ def _download_single_from_api(anilist_id: int) -> None:
 def select_finalists() -> None:
     with transaction.atomic():
         year = VotingConfig.objects.get(pk=1).current_year
-        VotingConfig.objects.filter(pk=1).update(voting_enabled=False)
-        VotingConfig.objects.filter(pk=1).update(finals_vote=True)
+        VotingConfig.objects.filter(pk=1).update(
+            voting_enabled=False,
+            finals_enabled=True,
+        )
 
     counts = (
         NominationChoice.objects
@@ -149,8 +151,9 @@ def select_finalists() -> None:
 
 
 def get_results() -> Tuple[int, dict[Tuple[str, int], list[Any]], dict[Tuple[str, int], list[Any]], bool]:
-    year = VotingConfig.objects.get(pk=1).current_year
-    final_enabled = VotingConfig.objects.get(pk=1).finals_vote
+    config = VotingConfig.objects.get(pk=1)
+    year = config.current_year
+    final_enabled = config.finals_enabled
 
     nominations_sorted = _get_nominations(year)
     finals_sorted = _get_finals(year)
