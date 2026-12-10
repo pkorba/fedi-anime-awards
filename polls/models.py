@@ -221,8 +221,9 @@ class VotingConfig(models.Model):
         editable=False,
     )
     current_year = models.PositiveSmallIntegerField()
-    finals_vote = models.BooleanField(default=False)
+    finals_enabled = models.BooleanField(default=False)
     voting_enabled = models.BooleanField(default=False)
+    signups_enabled = models.BooleanField(default=False)
 
     def __str__(self):
         return f"{self.current_year} voting configuration"
@@ -244,3 +245,62 @@ class ImportState(models.Model):
     label = models.CharField(max_length=100, blank=True)
     error_type = models.CharField(max_length=200, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class UserHistory(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="user_history",
+    )
+
+    finals = models.BooleanField(default=False)
+    year = models.PositiveSmallIntegerField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "finals", "year"],
+                name="one_history_per_user_votingphase_year",
+            ),
+        ]
+
+        verbose_name = "user history"
+        verbose_name_plural = "user history"
+
+    def __str__(self):
+        return f"{self.user.username}"
+
+
+class HistoryResult(models.Model):
+    user_history = models.ForeignKey(
+        UserHistory,
+        on_delete=models.CASCADE,
+        related_name="results",
+    )
+
+    category = models.CharField(max_length=200)
+    name = models.CharField(max_length=300)
+
+    class Meta:
+        verbose_name = "history result"
+        verbose_name_plural = "history results"
+
+
+class FullResults(models.Model):
+    year = models.PositiveSmallIntegerField()
+    category = models.CharField(max_length=200)
+    place = models.PositiveSmallIntegerField()
+    votes = models.PositiveIntegerField()
+    name = models.CharField(max_length=300)
+    finals = models.BooleanField(default=False)
+
+    picture = models.ImageField(
+        upload_to="images/",
+        blank=True,
+        null=True,
+    )
+
+    class Meta:
+        verbose_name = "full results"
+        verbose_name_plural = "full results"
