@@ -16,6 +16,7 @@ query (
             type: ANIME
             season: $season
             seasonYear: $year
+            countryOfOrigin: JP
             format_not_in: [TV_SHORT, MUSIC]
             genre_not_in: ["Hentai"]
             popularity_greater: 500
