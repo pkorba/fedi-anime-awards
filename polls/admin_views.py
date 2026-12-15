@@ -12,6 +12,7 @@ from .models import (
     Character,
     Music,
     NominationSet,
+    VotingConfig,
 )
 from .admin_tasks import (
     select_finalists,
@@ -19,7 +20,8 @@ from .admin_tasks import (
     import_single_show,
     import_year,
     get_admin_results_md,
-    save_year_results,
+    save_nomination_results,
+    save_final_results,
 )
 
 
@@ -120,6 +122,10 @@ def delete_data(request):
     NominationSet.objects.all().delete()
     Show.objects.all().delete()
 
+    VotingConfig.objects.filter(pk=1).update(
+        finals_enabled=False,
+    )
+
     messages.success(request, "Data deleted.")
 
     return redirect(reverse("admin:app_list", kwargs={"app_label": "polls"}))
@@ -145,13 +151,24 @@ def save_results(request):
     if request.method != "POST":
         return HttpResponseNotAllowed(["POST"])
 
-    if not save_year_results():
-        messages.error(
-            request,
-            "Failed to save results. Check logs for more details."
-        )
+    is_final = request.POST.get("is_final") == "true"
+
+    if is_final:
+        if not save_final_results():
+            messages.error(
+                request,
+                "Failed to save final results. Check logs for more details."
+            )
+        else:
+            messages.success(request, "Final results saved.")
     else:
-        messages.success(request, "Results saved.")
+        if not save_nomination_results():
+            messages.error(
+                request,
+                "Failed to save nomination results. Check logs for more details."
+            )
+        else:
+            messages.success(request, "Nomination results saved.")
 
     return redirect(reverse("admin:app_list", kwargs={"app_label": "polls"}))
 

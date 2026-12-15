@@ -311,22 +311,16 @@ def get_admin_results_md(is_final: bool) -> str:
     return markdown
 
 
-def save_year_results() -> bool:
-    VotingConfig.objects.filter(pk=1).update(
-        voting_enabled=False,
-        finals_enabled=False,
-        signups_enabled=False,
-    )
-
+def save_nomination_results() -> bool:
     try:
         with transaction.atomic():
-            year, nominations, finals, _ = get_results()
+            year, nominations, _, _ = get_results()
 
             if (
-                    FullResults.objects.filter(year=year).exists()
-                    or UserHistory.objects.filter(year=year).exists()
+                    FullResults.objects.filter(year=year, finals=False).exists()
+                    or UserHistory.objects.filter(year=year, finals=False).exists()
             ):
-                logger.warning("Results for year %s already exist.", year)
+                logger.warning("Nomination results for year %s already exist.", year)
                 return False
 
             # Save full results
@@ -339,18 +333,6 @@ def save_year_results() -> bool:
                         votes=nomination["votes"],
                         name=nomination["name"],
                         finals=False,
-                        picture=None,
-                    )
-
-            for finals_category in finals.items():
-                for final in finals_category[1]:
-                    FullResults.objects.create(
-                        year=year,
-                        category=finals_category[0][0],
-                        place=final["rank"],
-                        votes=final["votes"],
-                        name=final["name"],
-                        finals=True,
                         picture=None,
                     )
 
@@ -381,6 +363,51 @@ def save_year_results() -> bool:
                         ),
                     )
 
+    except Exception:
+        logger.exception("Failed to save nomination results. Save error.")
+        return False
+
+    return True
+
+
+def save_final_results() -> bool:
+    VotingConfig.objects.filter(pk=1).update(
+        voting_enabled=False,
+        signups_enabled=False,
+    )
+
+    try:
+        with transaction.atomic():
+            year, _, finals, _ = get_results()
+
+            if (
+                    FullResults.objects.filter(year=year, finals=True).exists()
+                    or UserHistory.objects.filter(year=year, finals=True).exists()
+            ):
+                logger.warning("Final results for year %s already exist.", year)
+                return False
+
+            # Save full results
+            for finals_category in finals.items():
+                for final in finals_category[1]:
+                    FullResults.objects.create(
+                        year=year,
+                        category=finals_category[0][0],
+                        place=final["rank"],
+                        votes=final["votes"],
+                        name=final["name"],
+                        finals=True,
+                        picture=None,
+                    )
+
+            # Save user results
+            nomination_sets = (
+                NominationSet.objects
+                .filter(year=year)
+                .select_related("user", "category")
+            )
+
+            for nomination_set in nomination_sets:
                 # Final-vote history is separate from the nominations history.
                 if nomination_set.final_vote:
                     finals_history, _ = UserHistory.objects.get_or_create(
@@ -399,7 +426,7 @@ def save_year_results() -> bool:
                     )
 
     except Exception:
-        logger.exception("Failed to save results. Save error.")
+        logger.exception("Failed to save final results. Save error.")
         return False
 
     return True

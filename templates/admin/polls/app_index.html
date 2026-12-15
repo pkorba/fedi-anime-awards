@@ -120,10 +120,10 @@
         </form>
         <br>
         <form
-            id="delete-data-form"
-            action="{% url 'polls_delete_data' %}"
-            method="post"
-            onsubmit="return confirm(
+                id="delete-data-form"
+                action="{% url 'polls_delete_data' %}"
+                method="post"
+                onsubmit="return confirm(
                     'Before continuing, make sure you saved the results using ' +
                     '\'Save results & finish\' button!\n\n' +
                     'This will remove all user votes and all data used to conduct the ' +
@@ -152,31 +152,47 @@
                 action="{% url 'polls_select_finalists' %}"
                 method="post"
                 onsubmit="return confirm(
-                        'This will disable voting, identify and mark the finalists in each ' +
-                        'category, and switch the application mode to the final voting phase.\n\n' +
-                        'Are you sure you want to continue?'
-                    );"
+                    'This will disable voting, identify and mark the finalists in each ' +
+                    'category, and switch the application mode to the final voting phase.\n\n' +
+                    'Are you sure you want to continue?'
+                );"
         >
             {% csrf_token %}
             <button id="select-finalists-button" type="submit" class="button">
                 Switch to finals
             </button>
         </form>
-    {% endif %}
-    {% if final_voting_phase %}
         <form
-                id="save-results-form"
+                id="save-nomination-results-form"
                 action="{% url 'polls_save_results' %}"
                 method="post"
                 onsubmit="return confirm(
-                        'This will disable voting, switch voting phase back to nominations, ' +
-                        'disable user signups, and save the results. ' +
-                        'Are you sure you want to continue?'
+                    'This will save nomination results permanently. If you need to ban ' +
+                    'someone, do that before this step to exclude their votes from results.' +
+                    '\n\nAre you sure you want to continue?'
+                );"
+        >
+            {% csrf_token %}
+            <input type="hidden" name="is_final" value="false">
+            <button id="save-nomination-results-button" type="submit" class="button">
+                Save nomination results
+            </button>
+        </form>
+    {% endif %}
+    {% if final_voting_phase %}
+        <form
+                id="save-final-results-form"
+                action="{% url 'polls_save_results' %}"
+                method="post"
+                onsubmit="return confirm(
+                        'This will disable voting, user signups, and save the final results ' +
+                        'permanently.\n\nAre you sure you want to continue?'
                     );"
         >
             {% csrf_token %}
-            <button id="save-results-button" type="submit" class="button">
-                Save results & finish
+            <input type="hidden" name="is_final" value="true">
+            <button id="save-final-results-button" type="submit" class="button">
+                Save final results & finish
             </button>
         </form>
     {% endif %}

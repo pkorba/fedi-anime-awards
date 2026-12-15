@@ -75,11 +75,14 @@ The functionality of the admin panel is currently quite limited and assumes a ce
 - Add missing stuff, remove unwanted stuff (better read that one)
 - `signups enabled` -> `True` and `voting enabled` -> `True`
 - Enable finals with `Switch to Finals` button
+- If you need to ban someone already, this is the time to do it
+- Save nomination results permanently using `Save nomination results` button
 - Add missing pictures for Characters, People, and Music
 - `voting enabled` -> `True` again
-- `Save results & finish`
+- `Save final results & finish`
 - Verify it saved correctly (check `Results from previous editions` and user `History`)
 - Copy results from `SHOW RESULTS` to a file
+- Wait for a bit (users might want to see their final votes in `Show my votes`)
 - `Delete data`
 
 ### Admin site
@@ -132,7 +135,8 @@ The first step for an administrator is to navigate to the **Polls** application 
   - `AniList ID` field and `Add anime` button – you input ID of a show you want to import to the database. It's only visible when there's at least one entry in `Shows` table.
 - `Delete data` button – deletes all anime data and user votes from the database. This is the last thing you do during the whole voting process. In order to preserve the votes after finishing the poll, you need to use `Save results & finish` button before (about that later). 
 - `Switch to finals` switches the application's operating mode from the nomination phase to the final voting phase (sets `finals enabled` to `True`). It sets `voting enabled` to `False` and identifies and marks the finalists in each category.
-- `Save results & finish` button – sets `voting enabled`, `finals enabled`, `signups enabled` all to `False` and saves current user votes permanently as historical results (results from previous editions). It's only visible during finals, and this is the last action you perform before deleting the data. Copy and save current results before doing this. It's more convenient that way (current results can be exported as Markdown formatted text).
+- `Save nomination results` - after finishing the nomination phase, you click this button to permanently save the nomination results. Check if you need to ban someone at this point before doing that, because votes from users marked 'inactive' don't count.
+- `Save final results & finish` button – sets `voting enabled` and `signups enabled` to `False` and saves current user final votes permanently as historical results (results from previous editions). It's only visible during finals, and this is the last action you perform before deleting the data. Copy and save current results from `SHOW RESULTS` in a file somewhere after doing this. It's more convenient that way (current results can be exported as Markdown formatted text).
 
 ### Voting preparations
 
@@ -189,16 +193,21 @@ Should any issues arise, you can suspend the voting process at any time by chang
 While deleting the account would remove their votes, it would also allow the user to re-register using the same account name.
 Instead, mark such a user as "inactive". This prevents them from re-registering or using their existing account. Their votes remain in the database but are excluded from the results' calculation.
 
-It is possible that, during the finals, you might need to ban a user who participated in the nomination phase – a user whose votes influenced the already finalized nomination results. Since results are calculated in real-time, removing such a user would alter the nomination outcomes. The simplest solution is to save the nomination results to a file once the nomination phase concludes (copy them using `Nominations` button on page with the results, and save to a file), and then use that saved data whenever necessary (which should happen anyway, as you usually publish the nomination results before starting the finals).
-
-### Voting preparations (finals)
+It is possible that, during the finals, you might need to ban a user who participated in the nomination phase – a user whose votes influenced the already finalized nomination results. Since results are calculated in real-time, removing such a user would alter the nomination outcomes. The simplest solution is to save the nomination results to a file once the nomination phase concludes (copy them using `Nominations` button on page with the results, and save to a file), and then use that saved data whenever necessary (which should happen anyway, as you usually publish the nomination results before starting the finals). 
 
 To transition from the nomination phase to the final phase, use the `Switch to Finals` button.
-This triggers the following changes:
+
+`Switch to Finals` button triggers the following changes:
 - Voting is suspended (`voting enabled` is set to `False` in the `Voting configs`).
 - The voting system switches to "finals" mode (`finals enabled` is set to `True` in the `Voting configs`).
 - The application aggregates the results and identifies the 6 entries with the highest number of votes in each category. Each of these entries is assigned a `finalist` flag in the database (characters, people, music, and within the `Category Shows` section for shows).
 - If there is a tie for the sixth position in a given category, more than 6 nominees may advance to the finals. If you prefer to limit the finals to exactly 6 entries despite a tie, you can manually disable the `finalist` flag for specific nominees.
+
+`Switch to finals` button can be used multiple times if needed, because every time you use it, the current `finalist` flag of every entry in the database is reset to `False`, and only after that the results are recalculated.
+
+After that is done, save the nomination results permanently too, using `Save nomination results` button.
+
+### Voting preparations (finals)
 
 Before re-enabling voting, you must manually download images for the finalists in the "Characters," "Musical sequence," and "Voice performance" categories and attach them to the corresponding database models. For the "Voice performance" category (People), you should add illustrations to the characters (in the "Characters" section) that are associated with a specific voice performance. This is because the voting is held for a performance in a particular role, rather than for the actor themselves, so in that section we display character pictures instead photos of actors. The need to manually download images for these categories arises because the way the lists for these categories are displayed changes during the finals, becoming consistent with the layout used for other categories. Furthermore, the images for these entries were not retrieved during the data import from AniList (due to the large number of items making it impractical).
 
@@ -206,12 +215,14 @@ Even when voting is disabled, an administrator can still view the current state 
 
 After manually adding images, you can restart the voting process by changing the `voting enabled` value to `True` in the `Voting configs`.
 
-To permanently end the voting, click `Save results & finish` button. After that copy the results from the `SHOW RESULTS` section (copy to Markdown, save manually in a file).
+To permanently end the voting, click `Save final results & finish` button. After that copy the results from the `SHOW RESULTS` section (copy to Markdown, save manually in a file).
 
 ### Cleanup
 
-After finishing the poll, you can delete the data that was needed to conduct the voting for chosen year without removing users or their historical data.
+Before you start cleaning up, consider leaving the data in place for some period of time, because that data is used to calculate results in `Show my votes`. Users might want to access that section after the voting concludes to see their results and copy them as Markdown to share it on Lemmy. 
 
-**It's important to save results with** `Save results & finish` **button before this step.**
+After that, you can delete the data that was needed to conduct the voting for chosen year without removing users or their historical data.
+
+**It's important to save results with** `Save final results & finish` **button before this step** (and `Save nomination results` before that - you should have done that right after the nominations).
 
 If you've done that, and you verified that results have been saved correctly (`Results from previous editions` link - you should see the aggregated results there; `History` button in user account - you should see your own votes from current year there), you can use `Delete data` button.
