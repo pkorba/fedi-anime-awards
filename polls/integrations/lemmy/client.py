@@ -37,10 +37,6 @@ def _lemmy_login(timeout: int = 30):
     _lemmy = client
 
 
-# Client gets invalidated every time there's an error, because it's not clear what kind of error
-# different Lemmy versions might return in case of unsuccessful authentication.
-# Also, because pythorhead doesn't send stay_logged_in param, the session will expire after a week
-# https://join-lemmy.org/lemmy-js-client-docs/main/types/Login.html#stay_logged_in
 def send_message(username: str, message: str, verify: bool = False) -> None:
     global _lemmy
 
@@ -50,7 +46,6 @@ def send_message(username: str, message: str, verify: bool = False) -> None:
     try:
         user = _lemmy.user.get(username=username)
     except Exception:
-        _lemmy = None
         raise LemmyError(f"Fediverse account with username {username} not found.")
 
     user_id = user["person_view"]["person"]["id"]
@@ -68,8 +63,10 @@ def send_message(username: str, message: str, verify: bool = False) -> None:
 
     try:
         _lemmy.private_message(message, user_id)
-    except Exception:
-        _lemmy = None
+    except Exception as e:
+        # Ugly but pythorhead swallows error status codes
+        if "incorrect_login" in str(e):
+            _lemmy = None
         raise LemmyError(f"Sending private message to {username} failed.")
 
 
@@ -98,7 +95,6 @@ def _verify_community_ban(user_id: int, username: str) -> None:
         )
         modlog = modlog_page["banned_from_community"]
     except Exception:
-        _lemmy = None
         raise LemmyError(f"Could not determine account status for {username}.")
 
     if not modlog:
