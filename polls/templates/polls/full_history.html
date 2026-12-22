@@ -28,8 +28,9 @@
                 <button type="submit">Show</button>
             </noscript>
         </form>
-
-        <h1>Finals</h1>
+        {% if nominations %}
+            <h1>Finals</h1>
+        {% endif %}
         {% for category, items in finals.items %}
             <table>
                 <colgroup>
@@ -66,45 +67,47 @@
                 </tbody>
             </table>
         {% endfor %}
-
-        <br><hr>
-        <h1>Nominations</h1>
-        {% for category, items in nominations.items %}
-            <table>
-                <colgroup>
-                    <col style="width: 15%;">
-                    <col style="width: 65%;">
-                    <col style="width: 20%;">
-                </colgroup>
-                <thead>
-                <tr>
-                    <th colspan="3">
-                        {{ category }}
-                    </th>
-                </tr>
-                <tr>
-                    <th>Place</th>
-                    <th>Name</th>
-                    <th>Votes</th>
-                </tr>
-                </thead>
-                <tbody>
-                {% for item in items %}
+        {% if nominations %}
+            <br>
+            <hr>
+            <h1>Nominations</h1>
+            {% for category, items in nominations.items %}
+                <table>
+                    <colgroup>
+                        <col style="width: 15%;">
+                        <col style="width: 65%;">
+                        <col style="width: 20%;">
+                    </colgroup>
+                    <thead>
                     <tr>
-                        <td>{{ item.place }}</td>
-                        <td>{{ item.name }}</td>
-                        <td>{{ item.votes }}</td>
+                        <th colspan="3">
+                            {{ category }}
+                        </th>
                     </tr>
-                {% empty %}
                     <tr>
-                        <td colspan="3">
-                            No results for this category.
-                        </td>
+                        <th>Place</th>
+                        <th>Name</th>
+                        <th>Votes</th>
                     </tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        {% endfor %}
+                    </thead>
+                    <tbody>
+                    {% for item in items %}
+                        <tr>
+                            <td>{{ item.place }}</td>
+                            <td>{{ item.name }}</td>
+                            <td>{{ item.votes }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="3">
+                                No results for this category.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            {% endfor %}
+        {% endif %}
         <a href="#top">Back to top</a>
     {% else %}
         <p>There's nothing here yet.</p>

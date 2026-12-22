@@ -849,7 +849,7 @@ def full_history(request):
 
         if record.finals:
             finals.setdefault(record.category, []).append(category)
-        else:
+        elif request.user.is_authenticated and request.user.is_staff:
             nominations.setdefault(record.category, []).append(category)
 
     for grouped_results in (nominations, finals):
